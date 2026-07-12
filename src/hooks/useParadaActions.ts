@@ -24,7 +24,7 @@ export function useParadaActions(parada: Parada, onOpen: () => void) {
     const map = new Map<string, () => void>();
 
     lineas.forEach((core) => {
-      const name = `Tiempo de ${prettyLinea(core)}`;
+      const name = prettyLinea(core);
       actions.push({ name, label: name });
       map.set(name, () => void announceTiempoLinea(parada, core));
     });
