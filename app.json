@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Tubasa Badajoz",
+    "slug": "tubasa-badajoz",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0e1a15"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jmortizsilva.tubasa",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "es",
+        "CFBundleLocalizations": [
+          "es"
+        ],
+        "CFBundleAllowMixedLocalizations": true,
+        "NSAppTransportSecurity": {
+          "NSExceptionDomains": {
+            "tubasa.autobus.cloud": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": true
+            }
+          }
+        }
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0e1a15"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "react-native-bottom-tabs",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tubasa usa tu ubicación para mostrarte las paradas de autobús más cercanas."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bfbb8cd5-c7c3-4090-a85f-80d2e431d4d0"
+      }
+    },
+    "owner": "jmortizsilva"
+  }
+}
