@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidad de BadaBus</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      color: #14261d;
+      background: #ffffff;
+    }
+    h1 { font-size: 1.9rem; line-height: 1.25; margin-bottom: 0.25em; }
+    h2 { font-size: 1.3rem; margin-top: 1.8em; }
+    .updated { color: #4a6b58; font-size: 0.95rem; margin-top: 0; }
+    a { color: #1b6e45; }
+    strong { font-weight: 600; }
+    ul { padding-left: 1.3em; }
+    li { margin-bottom: 0.5em; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eaf6ef; background: #0e1a15; }
+      .updated { color: #a9c6b6; }
+      a { color: #4ecb86; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Política de privacidad de BadaBus</h1>
+    <p class="updated">Última actualización: 12 de julio de 2026</p>
+
+    <p>
+      BadaBus es una aplicación para consultar los autobuses urbanos de Badajoz (líneas,
+      paradas y tiempos de paso). Esta política explica qué datos usa la app y cómo los
+      trata. En resumen: <strong>BadaBus no crea cuentas, no muestra publicidad, no hace
+      seguimiento de sus usuarios y no envía datos personales a ningún servidor.</strong>
+    </p>
+
+    <h2>Datos que usa la app</h2>
+    <ul>
+      <li>
+        <strong>Ubicación.</strong> Si concedes el permiso, la app usa las coordenadas de
+        tu dispositivo <strong>únicamente dentro del propio teléfono</strong> para calcular
+        qué paradas tienes más cerca. Esas coordenadas <strong>no se envían a ningún
+        servidor</strong> ni se comparten con nadie. Puedes usar la app sin conceder el
+        permiso de ubicación, buscando paradas por su nombre o su número.
+      </li>
+      <li>
+        <strong>Preferencias guardadas.</strong> Tus paradas favoritas y el radio de
+        búsqueda se guardan <strong>solo en tu dispositivo</strong> (almacenamiento local
+        de la app), junto con una copia en caché de las líneas y paradas para que la app
+        vaya rápida. No se suben a ningún sitio y se borran si desinstalas la app.
+      </li>
+    </ul>
+
+    <h2>Servicios de terceros</h2>
+    <p>
+      Para mostrar las líneas, las paradas y los tiempos de paso en tiempo real, la app
+      consulta el servicio público de información de <strong>TUBASA</strong> (Transporte
+      Urbano de Badajoz). En esas consultas solo se envían identificadores de parada y de
+      línea; <strong>nunca datos personales ni tu ubicación</strong>.
+    </p>
+
+    <h2>Lo que la app NO hace</h2>
+    <ul>
+      <li>No requiere registro ni cuenta de usuario.</li>
+      <li>No incluye publicidad ni redes de seguimiento.</li>
+      <li>No recopila identificadores para publicidad ni analítica.</li>
+      <li>No envía tu ubicación ni datos personales a ningún servidor.</li>
+    </ul>
+
+    <h2>Aviso</h2>
+    <p>
+      BadaBus es una aplicación <strong>independiente</strong> y no está afiliada ni
+      respaldada por TUBASA ni por el Ayuntamiento de Badajoz. Los datos de transporte
+      pertenecen a sus titulares.
+    </p>
+
+    <h2>Contacto</h2>
+    <p>
+      Si tienes cualquier duda sobre esta política, puedes escribirnos por correo:
+      <!-- El correo se compone con JavaScript para dificultar su rastreo por robots de
+           spam; en un navegador normal se genera un enlace mailto accesible. -->
+      <span id="contacto-email"><noscript>jmortizsilva (arroba) gmail (punto) com</noscript></span>
+    </p>
+  </main>
+  <script>
+    (function () {
+      var user = 'jmortizsilva';
+      var domain = 'gmail' + '.' + 'com';
+      var addr = user + '@' + domain;
+      var link = document.createElement('a');
+      link.href = 'mailto:' + addr;
+      link.textContent = addr;
+      var holder = document.getElementById('contacto-email');
+      holder.textContent = '';
+      holder.appendChild(link);
+    })();
+  </script>
+</body>
+</html>
