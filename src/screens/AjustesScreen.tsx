@@ -30,11 +30,12 @@ export default function AjustesScreen() {
               key={meters}
               style={[styles.row, i < RADIUS_OPTIONS.length - 1 && styles.divider, selected && styles.rowSelected]}
               onPress={() => void setSearchRadiusM(meters)}
-              accessibilityRole="radio"
+              accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={`Radio ${formatDistance(meters)}${
+              accessibilityLabel={`${formatDistance(meters)}${
                 meters === DEFAULT_RADIUS ? ', valor por defecto' : ''
               }`}
+              accessibilityHint="Toca dos veces para usar este radio de búsqueda"
             >
               <Text style={styles.rowText}>{formatDistance(meters)}</Text>
               <Text style={styles.check}>{selected ? '✓' : ''}</Text>
