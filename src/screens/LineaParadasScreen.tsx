@@ -1,44 +1,38 @@
-import { RouteProp, useRoute } from '@react-navigation/native';
-import { useEffect, useMemo, useState } from 'react';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import ParadaTiemposModal from '../components/ParadaTiemposModal';
+import { useParadaActions } from '../hooks/useParadaActions';
 import { LineasStackParamList } from '../navigation/types';
 import { getParadasLinea } from '../services/tubasa';
-import { useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
 import { Parada } from '../types';
 
+type Nav = NativeStackNavigationProp<LineasStackParamList, 'LineaParadas'>;
+
 export default function LineaParadasScreen() {
   const route = useRoute<RouteProp<LineasStackParamList, 'LineaParadas'>>();
+  const navigation = useNavigation<Nav>();
   const { linea } = route.params;
-  const { isFavorite, addFavorite, removeFavorite } = useTubasa();
 
   const [paradas, setParadas] = useState<Parada[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sentido, setSentido] = useState<1 | 2>(1);
-  const [openParada, setOpenParada] = useState<Parada | undefined>(undefined);
+
+  // Encabezado único: la barra muestra "Línea X" y el cuerpo, el recorrido.
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: `Línea ${linea.lin}` });
+  }, [navigation, linea.lin]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError('');
     getParadasLinea(linea.id)
-      .then((data) => {
-        if (active) {
-          setParadas(data);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setError(String((err as Error).message ?? err));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+      .then((data) => active && setParadas(data))
+      .catch((err) => active && setError(String((err as Error).message ?? err)))
+      .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
@@ -49,7 +43,6 @@ export default function LineaParadasScreen() {
     paradas.forEach((p) => set.add(p.sentido ?? 1));
     return [...set].sort();
   }, [paradas]);
-
   const hayDosSentidos = sentidosDisponibles.length > 1;
 
   const visibles = useMemo(
@@ -59,27 +52,24 @@ export default function LineaParadasScreen() {
         .sort((a, b) => (a.ordenSentido ?? 0) - (b.ordenSentido ?? 0)),
     [paradas, sentido, hayDosSentidos]
   );
-
   const destino = visibles.length > 0 ? visibles[visibles.length - 1].stopName : undefined;
 
   return (
     <ScrollView
+      style={styles.screen}
       contentContainerStyle={styles.content}
       accessibilityLabel={`Paradas de la línea ${linea.lin}`}
     >
-      <Text style={styles.title} accessibilityRole="header">
-        Línea {linea.lin}
+      <Text style={styles.header} accessibilityRole="header">
+        {linea.descripcion}
       </Text>
-      <Text style={styles.desc}>{linea.descripcion}</Text>
 
       {hayDosSentidos && (
         <Pressable
           style={styles.sentidoButton}
           onPress={() => setSentido((s) => (s === 1 ? 2 : 1))}
           accessibilityRole="button"
-          accessibilityLabel={`Cambiar sentido. Ahora: sentido ${sentido}${
-            destino ? `, hacia ${destino}` : ''
-          }`}
+          accessibilityLabel={`Cambiar sentido. Ahora: sentido ${sentido}${destino ? `, hacia ${destino}` : ''}`}
           accessibilityHint="Toca dos veces para ver el otro sentido"
         >
           <Text style={styles.sentidoText}>
@@ -97,67 +87,68 @@ export default function LineaParadasScreen() {
 
       {visibles.length > 0 && (
         <View style={styles.card}>
-          {visibles.map((parada, i) => {
-            const fav = isFavorite(parada.stopCode);
-            return (
-              <Pressable
-                key={`${parada.stopCode}-${i}`}
-                style={[styles.row, i < visibles.length - 1 && styles.divider]}
-                onPress={() => setOpenParada(parada)}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  `Parada ${i + 1} de ${visibles.length}. ${parada.stopName}.` +
-                  (parada.enlaces ? ` Enlaces: ${parada.enlaces}.` : '')
-                }
-                accessibilityHint="Toca dos veces para ver los tiempos de paso"
-                accessibilityActions={[
-                  {
-                    name: fav ? 'quitarFavorito' : 'anadirFavorito',
-                    label: fav ? 'Quitar de favoritos' : 'Añadir a favoritos',
-                  },
-                ]}
-                onAccessibilityAction={(event) => {
-                  if (event.nativeEvent.actionName === 'anadirFavorito') {
-                    void addFavorite(parada);
-                  } else if (event.nativeEvent.actionName === 'quitarFavorito') {
-                    void removeFavorite(parada.stopCode);
-                  }
-                }}
-              >
-                <View style={styles.orderBadge} importantForAccessibility="no">
-                  <Text style={styles.orderText}>{i + 1}</Text>
-                </View>
-                <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>
-                    {parada.stopName}
-                    {fav ? ' ★' : ''}
-                  </Text>
-                  <Text style={styles.rowMeta}>Parada {parada.stopCode}</Text>
-                  {parada.enlaces ? (
-                    <Text style={styles.enlaces} numberOfLines={1}>
-                      Enlaces: {parada.enlaces}
-                    </Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+          {visibles.map((parada, i) => (
+            <LineaParadaRow
+              key={`${parada.stopCode}-${i}`}
+              parada={parada}
+              order={i + 1}
+              isLast={i === visibles.length - 1}
+              onOpen={() => navigation.navigate('Parada', { parada })}
+            />
+          ))}
         </View>
       )}
-
-      <ParadaTiemposModal
-        visible={openParada !== undefined}
-        parada={openParada}
-        onClose={() => setOpenParada(undefined)}
-      />
     </ScrollView>
   );
 }
 
+function LineaParadaRow({
+  parada,
+  order,
+  isLast,
+  onOpen,
+}: {
+  parada: Parada;
+  order: number;
+  isLast: boolean;
+  onOpen: () => void;
+}) {
+  const { accessibilityActions, onAccessibilityAction, fav } = useParadaActions(parada, onOpen);
+  return (
+    <Pressable
+      style={[styles.row, !isLast && styles.divider]}
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${parada.stopName}.${parada.enlaces ? ` Enlaces: ${parada.enlaces}.` : ''}${
+        fav ? ' En favoritos.' : ''
+      }`}
+      accessibilityHint="Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea."
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
+    >
+      <View style={styles.orderBadge} importantForAccessibility="no">
+        <Text style={styles.orderText}>{order}</Text>
+      </View>
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>
+          {parada.stopName}
+          {fav ? ' ★' : ''}
+        </Text>
+        <Text style={styles.rowMeta}>Parada {parada.stopCode}</Text>
+        {parada.enlaces ? (
+          <Text style={styles.enlaces} numberOfLines={1}>
+            Enlaces: {parada.enlaces}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { paddingTop: 20, paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
-  title: { color: theme.textStrong, fontSize: 28, fontWeight: '700' },
-  desc: { color: theme.textMuted, fontSize: 15 },
+  screen: { backgroundColor: theme.bg },
+  content: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
+  header: { color: theme.textStrong, fontSize: 22, fontWeight: '700' },
   sentidoButton: {
     borderRadius: 12,
     backgroundColor: theme.primaryDark,

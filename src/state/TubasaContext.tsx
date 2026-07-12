@@ -12,10 +12,17 @@ const STORAGE_LINEAS_TS = 'tubasa.lineas.ts.v1';
 const STORAGE_STOPS = 'tubasa.stops.v1';
 const STORAGE_STOPS_TS = 'tubasa.stops.ts.v1';
 const STORAGE_LOCATION = 'tubasa.location.v1';
+const STORAGE_RADIUS = 'tubasa.radius.v1';
 
 // Las líneas y las paradas son casi estáticas: caché larga (7 días) para no
 // machacar la API interna. Los tiempos de paso NO se cachean (siempre en vivo).
 const STATIC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Radios de búsqueda de paradas cercanas (metros) que ofrece Ajustes.
+export const RADIUS_OPTIONS = [300, 500, 1000, 1500, 2000, 3000];
+export const DEFAULT_RADIUS = 500;
+// Tope de paradas cercanas para no generar listas enormes con radios grandes.
+const NEARBY_CAP = 40;
 
 export interface CurrentLocation {
   lat: number;
@@ -33,6 +40,7 @@ interface TubasaContextValue {
   favorites: Parada[];
   currentLocation: CurrentLocation | undefined;
   diaServicio: DiaServicio | undefined;
+  searchRadiusM: number;
   loadingLineas: boolean;
   loadingStops: boolean;
   loadingLocation: boolean;
@@ -40,13 +48,14 @@ interface TubasaContextValue {
   message: string;
   refreshLineas: (force?: boolean) => Promise<void>;
   ensureStops: (force?: boolean) => Promise<void>;
-  refreshLocation: () => Promise<void>;
+  refreshLocation: (opts?: { silent?: boolean }) => Promise<void>;
+  setSearchRadiusM: (meters: number) => Promise<void>;
   isFavorite: (stopCode: string) => boolean;
   addFavorite: (parada: Parada) => Promise<void>;
   removeFavorite: (stopCode: string) => Promise<void>;
   findStop: (stopCode: string) => Parada | undefined;
   searchStops: (query: string, limit?: number) => Parada[];
-  nearbyStops: (limit?: number) => NearbyStop[];
+  nearbyStops: () => NearbyStop[];
 }
 
 const TubasaContext = createContext<TubasaContextValue | undefined>(undefined);
@@ -57,6 +66,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<Parada[]>([]);
   const [currentLocation, setCurrentLocation] = useState<CurrentLocation | undefined>(undefined);
   const [diaServicio, setDiaServicio] = useState<DiaServicio | undefined>(undefined);
+  const [searchRadiusM, setSearchRadiusState] = useState<number>(DEFAULT_RADIUS);
   const [loadingLineas, setLoadingLineas] = useState(false);
   const [loadingStops, setLoadingStops] = useState(false);
   const [loadingLocation, setLoadingLocation] = useState(false);
@@ -71,15 +81,20 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
   // Carga inicial desde caché.
   useEffect(() => {
     const load = async () => {
-      const [favRaw, lineasRaw, stopsRaw, locRaw] = await Promise.all([
+      const [favRaw, lineasRaw, stopsRaw, locRaw, radiusRaw] = await Promise.all([
         AsyncStorage.getItem(STORAGE_FAVORITES),
         AsyncStorage.getItem(STORAGE_LINEAS),
         AsyncStorage.getItem(STORAGE_STOPS),
         AsyncStorage.getItem(STORAGE_LOCATION),
+        AsyncStorage.getItem(STORAGE_RADIUS),
       ]);
       parseInto(favRaw, setFavorites);
       parseInto(lineasRaw, setLineas);
       parseInto(stopsRaw, setStops);
+      const radius = Number(radiusRaw);
+      if (Number.isFinite(radius) && radius > 0) {
+        setSearchRadiusState(radius);
+      }
       if (locRaw) {
         try {
           const parsed = JSON.parse(locRaw) as CurrentLocation;
@@ -187,45 +202,70 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const refreshLocation = useCallback(async () => {
-    setLoadingLocation(true);
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
-        Alert.alert(
-          'Permiso denegado',
-          'Necesito permiso de ubicación para mostrarte las paradas más cercanas.'
-        );
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      let name: string | undefined;
+  // silent=true: refresco automático al entrar en Inicio. No pide permiso si aún no
+  // se ha concedido (para no molestar en cada foco) ni muestra spinner/anuncios.
+  const refreshLocation = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent ?? false;
       try {
-        const geocoded = await Location.reverseGeocodeAsync({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+        let permission = await Location.getForegroundPermissionsAsync();
+        if (permission.status !== 'granted') {
+          if (silent) {
+            return;
+          }
+          permission = await Location.requestForegroundPermissionsAsync();
+          if (permission.status !== 'granted') {
+            Alert.alert(
+              'Permiso denegado',
+              'Necesito permiso de ubicación para mostrarte las paradas más cercanas.'
+            );
+            return;
+          }
+        }
+        if (!silent) {
+          setLoadingLocation(true);
+        }
+        const position = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
         });
-        name = geocoded[0]?.street ?? geocoded[0]?.city ?? undefined;
-      } catch {
-        // la geocodificación inversa es opcional
+        let name: string | undefined;
+        try {
+          const geocoded = await Location.reverseGeocodeAsync({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+          name = geocoded[0]?.street ?? geocoded[0]?.city ?? undefined;
+        } catch {
+          // la geocodificación inversa es opcional
+        }
+        const loc: CurrentLocation = {
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+          name,
+        };
+        setCurrentLocation(loc);
+        await AsyncStorage.setItem(STORAGE_LOCATION, JSON.stringify(loc));
+        void ensureStops(false);
+        if (!silent) {
+          setMessage('Ubicación actualizada. Mostrando paradas cercanas.');
+        }
+      } catch (error) {
+        if (!silent) {
+          setMessage(`Error con la ubicación: ${errText(error)}`);
+        }
+      } finally {
+        if (!silent) {
+          setLoadingLocation(false);
+        }
       }
-      const loc: CurrentLocation = {
-        lat: position.coords.latitude,
-        lon: position.coords.longitude,
-        name,
-      };
-      setCurrentLocation(loc);
-      await AsyncStorage.setItem(STORAGE_LOCATION, JSON.stringify(loc));
-      void ensureStops(false);
-      setMessage('Ubicación actualizada. Mostrando paradas cercanas.');
-    } catch (error) {
-      setMessage(`Error con la ubicación: ${errText(error)}`);
-    } finally {
-      setLoadingLocation(false);
-    }
-  }, [ensureStops]);
+    },
+    [ensureStops]
+  );
+
+  const setSearchRadiusM = useCallback(async (meters: number) => {
+    setSearchRadiusState(meters);
+    await AsyncStorage.setItem(STORAGE_RADIUS, String(meters));
+  }, []);
 
   const persistFavorites = useCallback(async (next: Parada[]) => {
     setFavorites(next);
@@ -290,23 +330,21 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
     return scored.slice(0, limit);
   }, []);
 
-  const nearbyStops = useCallback(
-    (limit = 12): NearbyStop[] => {
-      const loc = currentLocation;
-      if (!loc) {
-        return [];
-      }
-      return stopsRef.current
-        .filter((s) => s.lat !== undefined && s.lon !== undefined)
-        .map((parada) => ({
-          parada,
-          meters: haversineMeters(loc.lat, loc.lon, parada.lat!, parada.lon!),
-        }))
-        .sort((a, b) => a.meters - b.meters)
-        .slice(0, limit);
-    },
-    [currentLocation]
-  );
+  const nearbyStops = useCallback((): NearbyStop[] => {
+    const loc = currentLocation;
+    if (!loc) {
+      return [];
+    }
+    return stopsRef.current
+      .filter((s) => s.lat !== undefined && s.lon !== undefined)
+      .map((parada) => ({
+        parada,
+        meters: haversineMeters(loc.lat, loc.lon, parada.lat!, parada.lon!),
+      }))
+      .filter((n) => n.meters <= searchRadiusM)
+      .sort((a, b) => a.meters - b.meters)
+      .slice(0, NEARBY_CAP);
+  }, [currentLocation, searchRadiusM]);
 
   const value = useMemo<TubasaContextValue>(
     () => ({
@@ -314,6 +352,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       favorites,
       currentLocation,
       diaServicio,
+      searchRadiusM,
       loadingLineas,
       loadingStops,
       loadingLocation,
@@ -322,6 +361,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       refreshLineas,
       ensureStops,
       refreshLocation,
+      setSearchRadiusM,
       isFavorite,
       addFavorite,
       removeFavorite,
@@ -334,6 +374,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       favorites,
       currentLocation,
       diaServicio,
+      searchRadiusM,
       loadingLineas,
       loadingStops,
       loadingLocation,
@@ -342,6 +383,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       refreshLineas,
       ensureStops,
       refreshLocation,
+      setSearchRadiusM,
       isFavorite,
       addFavorite,
       removeFavorite,

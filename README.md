@@ -1,8 +1,11 @@
-# Tubasa Badajoz
+# BadaBus
 
 App para consultar los autobuses urbanos de Badajoz (**TUBASA**): líneas, paradas,
 tiempos de paso en tiempo real y paradas favoritas. Mismo stack que EasyWeather
 (**React Native + Expo + TypeScript**), pensada para ser **accesible con VoiceOver**.
+
+> Nombre visible: **BadaBus**. El `slug`/`bundleId` internos siguen siendo
+> `tubasa-badajoz` / `com.jmortizsilva.tubasa` para no romper el proyecto EAS.
 
 ## Datos
 
@@ -26,22 +29,25 @@ Usa la API interna del portal de tiempos de llegada de TUBASA (JSON, sin API key
 
 ## Pestañas
 
-1. **Inicio** — paradas favoritas (guardadas por su código) y paradas más cercanas por GPS.
-   Cada fila precarga los tiempos para poder oírlos con el rotor de VoiceOver.
-2. **Líneas** — listado de líneas → paradas de la línea, con botón para **cambiar de
-   sentido** (ida/vuelta) → detalle de parada con sus tiempos de paso.
-3. **Buscar** — busca una parada por nombre de calle o por su número, y consúltala o
-   guárdala como favorita.
+1. **Inicio** — paradas favoritas (guardadas por su código) y paradas cercanas por GPS.
+   La ubicación se actualiza automáticamente al entrar. El radio de cercanas se
+   configura en Ajustes.
+2. **Líneas** — buscador de paradas (por nombre o número) + listado de líneas →
+   paradas de la línea, con botón para **cambiar de sentido** (ida/vuelta) → detalle
+   de parada con sus tiempos de paso.
+3. **Ajustes** — radio de búsqueda de paradas cercanas y versión de la app.
 
 ## Accesibilidad (VoiceOver)
 
 - Pestañas nativas reales (`react-native-bottom-tabs` = `UITabBarController`).
-- En Inicio, cada parada es un elemento **"ajustable"**: con flick vertical VoiceOver
-  recorre los tiempos de paso **sin entrar** en la parada, y con las **acciones del rotor**
-  se abre el detalle o se añade/quita de favoritos. El doble toque abre siempre el detalle.
+- **Acciones de rotor unificadas** en todas las listas de paradas (favoritas, cercanas
+  y paradas de una línea): doble toque abre la parada; una acción por cada línea
+  consulta y **anuncia su tiempo en vivo** (petición fresca en el momento); una acción
+  añade/quita de favoritos.
+- El detalle de parada es una **pantalla de navegación** con botón atrás nativo de iOS.
 - Etiquetas, encabezados, estados y anuncios (`announceForAccessibility`) en español;
   los tiempos se verbalizan en lenguaje natural ("Línea 5, en 9 minutos, a 2710 m").
-- Objetivos táctiles de mínimo 44 pt y gesto de escape para cerrar el detalle.
+- Objetivos táctiles de mínimo 44 pt.
 
 ## Desarrollo
 
@@ -68,14 +74,13 @@ npx expo export --platform ios   # empaqueta el bundle (detecta errores de impor
 ```
 src/
   services/tubasa.ts        Cliente de la API (4 endpoints + índice global de paradas)
-  state/TubasaContext.tsx   Estado: favoritos, caché de líneas/paradas, ubicación
-  hooks/useStopTimes.ts     Precarga de tiempos de varias paradas en paralelo
-  components/
-    ParadaRow.tsx           Fila de parada "ajustable" con acciones de rotor
-    ParadaTiemposModal.tsx  Detalle de parada con tiempos en vivo (auto-refresco)
-  screens/                  InicioScreen, LineasListScreen, LineaParadasScreen, BuscarScreen
-  navigation/               Pestañas + stack de Líneas
-  utils/                    distancia (haversine), formato de tiempos, texto
+  state/TubasaContext.tsx   Estado: favoritos, caché de líneas/paradas, ubicación, radio
+  hooks/useParadaActions.ts Acciones de rotor unificadas de una fila de parada
+  components/ParadaRow.tsx  Fila de parada (Inicio) con acciones de rotor
+  screens/                  InicioHomeScreen, LineasListScreen, LineaParadasScreen,
+                            ParadaScreen (detalle), AjustesScreen
+  navigation/               Pestañas + stacks (Inicio, Líneas)
+  utils/                    distancia (haversine), tiempos, líneas (rotor), texto
   theme.ts                  Paleta centralizada
 ```
 

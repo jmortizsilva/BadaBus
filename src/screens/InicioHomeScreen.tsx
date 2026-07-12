@@ -1,53 +1,41 @@
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import ParadaRow from '../components/ParadaRow';
-import ParadaTiemposModal from '../components/ParadaTiemposModal';
-import { useStopTimes } from '../hooks/useStopTimes';
+import { InicioStackParamList } from '../navigation/types';
 import { useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
-import { Parada } from '../types';
 import { formatDistance } from '../utils/distance';
 
-const NEARBY_LIMIT = 8;
+type Nav = NativeStackNavigationProp<InicioStackParamList, 'InicioHome'>;
 
-export default function InicioScreen() {
+export default function InicioHomeScreen() {
+  const navigation = useNavigation<Nav>();
   const {
     favorites,
     currentLocation,
     diaServicio,
+    searchRadiusM,
     loadingLocation,
     loadingStops,
     stopsReady,
     refreshLocation,
-    addFavorite,
-    removeFavorite,
     nearbyStops,
     message,
   } = useTubasa();
 
-  const [openParada, setOpenParada] = useState<Parada | undefined>(undefined);
-
-  const nearby = useMemo(
-    () => (currentLocation ? nearbyStops(NEARBY_LIMIT) : []),
-    [currentLocation, nearbyStops]
-  );
-
-  // Códigos de todas las paradas visibles, para precargar sus tiempos.
-  const codes = useMemo(() => {
-    const set = new Set<string>();
-    favorites.forEach((f) => set.add(f.stopCode));
-    nearby.forEach((n) => set.add(n.parada.stopCode));
-    return [...set];
-  }, [favorites, nearby]);
-
-  const { map, reload } = useStopTimes(codes);
-
-  // Al entrar en la pestaña, refresca los tiempos (silencioso si ya hay datos).
+  // La ubicación se actualiza automáticamente al entrar en Inicio (silencioso: no
+  // pide permiso ni molesta si aún no se ha concedido; para eso está el botón).
   useFocusEffect(
     useCallback(() => {
-      void reload();
-    }, [reload])
+      void refreshLocation({ silent: true });
+    }, [refreshLocation])
+  );
+
+  const nearby = useMemo(
+    () => (currentLocation ? nearbyStops() : []),
+    [currentLocation, nearbyStops]
   );
 
   return (
@@ -57,13 +45,8 @@ export default function InicioScreen() {
       </Text>
 
       {diaServicio?.etiqueta ? (
-        <View
-          style={styles.diaBanner}
-          accessible
-          accessibilityLabel={`Horario activo: ${diaServicio.etiqueta}. Los tiempos mostrados son en tiempo real.`}
-        >
+        <View style={styles.diaBanner} accessible accessibilityLabel={`Horario activo: ${diaServicio.etiqueta}`}>
           <Text style={styles.diaText}>🗓️ {diaServicio.etiqueta}</Text>
-          <Text style={styles.diaSub}>Tiempos en tiempo real</Text>
         </View>
       ) : null}
 
@@ -74,7 +57,7 @@ export default function InicioScreen() {
         accessibilityLabel="Actualizar mi ubicación"
         accessibilityHint="Usa el GPS para buscar las paradas más cercanas"
       >
-        <Text style={styles.buttonText}>📍 Buscar paradas cercanas</Text>
+        <Text style={styles.buttonText}>📍 Actualizar ubicación</Text>
       </Pressable>
       {(loadingLocation || loadingStops) && (
         <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando" />
@@ -85,7 +68,7 @@ export default function InicioScreen() {
       </Text>
       {favorites.length === 0 ? (
         <Text style={styles.note}>
-          Aún no tienes favoritos. Añade paradas desde la pestaña Líneas o Buscar.
+          Aún no tienes favoritos. Añádelos desde la pestaña Líneas o desde una parada.
         </Text>
       ) : (
         <View style={styles.card}>
@@ -93,17 +76,8 @@ export default function InicioScreen() {
             <ParadaRow
               key={parada.stopCode}
               parada={parada}
-              onOpen={() => setOpenParada(parada)}
-              times={map[parada.stopCode]?.times}
-              timesState={map[parada.stopCode]?.state ?? 'idle'}
+              onOpen={() => navigation.navigate('Parada', { parada })}
               isLast={i === favorites.length - 1}
-              extraActions={[
-                {
-                  name: 'quitarFavorito',
-                  label: 'Quitar de favoritos',
-                  run: () => void removeFavorite(parada.stopCode),
-                },
-              ]}
             />
           ))}
         </View>
@@ -113,43 +87,28 @@ export default function InicioScreen() {
         Paradas cercanas
       </Text>
       {!currentLocation ? (
-        <Text style={styles.note}>
-          Pulsa "Buscar paradas cercanas" para ver las paradas a tu alrededor.
-        </Text>
+        <Text style={styles.note}>Pulsa "Actualizar ubicación" para ver las paradas a tu alrededor.</Text>
       ) : !stopsReady ? (
         <Text style={styles.note}>Preparando el listado de paradas…</Text>
       ) : nearby.length === 0 ? (
-        <Text style={styles.note}>No se han encontrado paradas cerca.</Text>
+        <Text style={styles.note}>
+          No hay paradas en un radio de {formatDistance(searchRadiusM)}. Puedes ampliarlo en Ajustes.
+        </Text>
       ) : (
         <View style={styles.card}>
           {nearby.map(({ parada, meters }, i) => (
             <ParadaRow
               key={parada.stopCode}
               parada={parada}
-              onOpen={() => setOpenParada(parada)}
-              times={map[parada.stopCode]?.times}
-              timesState={map[parada.stopCode]?.state ?? 'idle'}
+              onOpen={() => navigation.navigate('Parada', { parada })}
               distanceText={formatDistance(meters)}
               isLast={i === nearby.length - 1}
-              extraActions={[
-                {
-                  name: 'anadirFavorito',
-                  label: 'Añadir a favoritos',
-                  run: () => void addFavorite(parada),
-                },
-              ]}
             />
           ))}
         </View>
       )}
 
       {message ? <Text style={styles.statusNote}>{message}</Text> : null}
-
-      <ParadaTiemposModal
-        visible={openParada !== undefined}
-        parada={openParada}
-        onClose={() => setOpenParada(undefined)}
-      />
     </ScrollView>
   );
 }
@@ -173,12 +132,8 @@ const styles = StyleSheet.create({
     borderLeftColor: theme.primary,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
   },
   diaText: { color: theme.textStrong, fontSize: 16, fontWeight: '700' },
-  diaSub: { color: theme.textMuted, fontSize: 13 },
   sectionHeader: { color: theme.text, fontSize: 20, fontWeight: '600', marginTop: 6 },
   card: { backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden' },
   note: { color: theme.textMuted, fontSize: 15 },

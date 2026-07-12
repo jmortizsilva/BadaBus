@@ -1,10 +1,10 @@
 import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import InicioStack from './src/navigation/InicioStack';
 import LineasStack from './src/navigation/LineasStack';
 import { TabParamList } from './src/navigation/types';
-import BuscarScreen from './src/screens/BuscarScreen';
-import InicioScreen from './src/screens/InicioScreen';
+import AjustesScreen from './src/screens/AjustesScreen';
 import { TubasaProvider } from './src/state/TubasaContext';
 import { theme } from './src/theme';
 
@@ -34,7 +34,7 @@ export default function App() {
         >
           <Tab.Screen
             name="Inicio"
-            component={InicioScreen}
+            component={InicioStack}
             options={{
               tabBarLabel: 'Inicio',
               tabBarIcon: () => ({ sfSymbol: 'star.fill' }),
@@ -49,12 +49,11 @@ export default function App() {
             }}
           />
           <Tab.Screen
-            name="Buscar"
-            component={BuscarScreen}
+            name="Ajustes"
+            component={AjustesScreen}
             options={{
-              tabBarLabel: 'Buscar',
-              tabBarIcon: () => ({ sfSymbol: 'magnifyingglass' }),
-              role: 'search',
+              tabBarLabel: 'Ajustes',
+              tabBarIcon: () => ({ sfSymbol: 'gearshape.fill' }),
             }}
           />
         </Tab.Navigator>
