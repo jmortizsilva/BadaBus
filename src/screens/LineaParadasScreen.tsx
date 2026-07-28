@@ -1,6 +1,6 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useParadaActions } from '../hooks/useParadaActions';
 import { LineasStackParamList } from '../navigation/types';
@@ -13,12 +13,15 @@ type Nav = NativeStackNavigationProp<LineasStackParamList, 'LineaParadas'>;
 export default function LineaParadasScreen() {
   const route = useRoute<RouteProp<LineasStackParamList, 'LineaParadas'>>();
   const navigation = useNavigation<Nav>();
-  const { linea } = route.params;
+  // resaltarParada: código de la parada desde la que se llegó (si se vino de un
+  // tiempo de llegada), para abrir su sentido y marcarla en el listado.
+  const { linea, resaltarParada } = route.params;
 
   const [paradas, setParadas] = useState<Parada[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sentido, setSentido] = useState<1 | 2>(1);
+  const sentidoAplicado = useRef(false);
 
   // Encabezado único: la barra muestra "Línea X" y el cuerpo, el recorrido.
   useLayoutEffect(() => {
@@ -37,6 +40,18 @@ export default function LineaParadasScreen() {
       active = false;
     };
   }, [linea.id]);
+
+  // Al venir de una parada concreta, abre el sentido en que esa línea la sirve.
+  useEffect(() => {
+    if (sentidoAplicado.current || !resaltarParada || paradas.length === 0) {
+      return;
+    }
+    const origen = paradas.find((p) => p.stopCode === resaltarParada);
+    if (origen?.sentido) {
+      setSentido(origen.sentido);
+    }
+    sentidoAplicado.current = true;
+  }, [paradas, resaltarParada]);
 
   const sentidosDisponibles = useMemo(() => {
     const set = new Set<1 | 2>();
@@ -93,6 +108,7 @@ export default function LineaParadasScreen() {
               parada={parada}
               order={i + 1}
               isLast={i === visibles.length - 1}
+              resaltar={parada.stopCode === resaltarParada}
               onOpen={() => navigation.navigate('Parada', { parada })}
             />
           ))}
@@ -106,35 +122,40 @@ function LineaParadaRow({
   parada,
   order,
   isLast,
+  resaltar,
   onOpen,
 }: {
   parada: Parada;
   order: number;
   isLast: boolean;
+  resaltar?: boolean;
   onOpen: () => void;
 }) {
   const { accessibilityActions, onAccessibilityAction, fav } = useParadaActions(parada, onOpen);
   return (
     <Pressable
-      style={[styles.row, !isLast && styles.divider]}
+      style={[styles.row, !isLast && styles.divider, resaltar && styles.rowResaltada]}
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${parada.stopName}.${parada.enlaces ? ` Enlaces: ${parada.enlaces}.` : ''}${
-        fav ? ' En favoritos.' : ''
-      }`}
+      accessibilityLabel={`${resaltar ? 'Tu parada. ' : ''}${parada.stopName}.${
+        parada.enlaces ? ` Enlaces: ${parada.enlaces}.` : ''
+      }${fav ? ' En favoritos.' : ''}`}
       accessibilityHint="Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea."
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
     >
-      <View style={styles.orderBadge} importantForAccessibility="no">
-        <Text style={styles.orderText}>{order}</Text>
+      <View style={[styles.orderBadge, resaltar && styles.orderBadgeResaltada]} importantForAccessibility="no">
+        <Text style={[styles.orderText, resaltar && styles.orderTextResaltada]}>{order}</Text>
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>
           {parada.stopName}
           {fav ? ' ★' : ''}
         </Text>
-        <Text style={styles.rowMeta}>Parada {parada.stopCode}</Text>
+        <Text style={styles.rowMeta}>
+          Parada {parada.stopCode}
+          {resaltar ? ' · tu parada' : ''}
+        </Text>
         {parada.enlaces ? (
           <Text style={styles.enlaces} numberOfLines={1}>
             Enlaces: {parada.enlaces}
@@ -169,6 +190,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+  rowResaltada: { backgroundColor: theme.cardAlt },
   orderBadge: {
     width: 30,
     height: 30,
@@ -177,7 +199,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  orderBadgeResaltada: { backgroundColor: theme.primary },
   orderText: { color: theme.textMuted, fontSize: 14, fontWeight: '700' },
+  orderTextResaltada: { color: theme.bg },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { color: theme.textStrong, fontSize: 17, fontWeight: '600' },
   rowMeta: { color: theme.textMuted, fontSize: 13 },

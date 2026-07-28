@@ -1,21 +1,27 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getTiempos } from '../services/tubasa';
 import { useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
-import { Parada, Tiempo } from '../types';
+import { Linea, Parada, Tiempo } from '../types';
+import { lineaCore } from '../utils/lineas';
 import { spokenTiempo } from '../utils/tiempos';
 
 type ParadaParams = { Parada: { parada: Parada } };
+type Nav = NativeStackNavigationProp<{
+  Parada: { parada: Parada };
+  LineaParadas: { linea: Linea; resaltarParada?: string };
+}>;
 
 const AUTO_REFRESH_MS = 30_000;
 
 export default function ParadaScreen() {
   const route = useRoute<RouteProp<ParadaParams, 'Parada'>>();
-  const navigation = useNavigation();
+  const navigation = useNavigation<Nav>();
   const parada = route.params.parada;
-  const { isFavorite, addFavorite, removeFavorite, diaServicio } = useTubasa();
+  const { isFavorite, addFavorite, removeFavorite, diaServicio, lineas } = useTubasa();
 
   const [times, setTimes] = useState<Tiempo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,20 +134,39 @@ export default function ParadaScreen() {
         <Text style={styles.note}>No hay autobuses próximos ahora mismo.</Text>
       ) : null}
 
-      {times.map((t, index) => (
-        <View
-          key={`${t.linea}-${index}`}
-          style={styles.timeRow}
-          accessible
-          accessibilityLabel={spokenTiempo(t)}
-        >
-          <Text style={styles.timeLinea}>{t.linea}</Text>
-          <View style={styles.timeRight}>
-            <Text style={styles.timeMin}>{t.tiempoText || '—'}</Text>
-            <Text style={styles.timeDist}>{t.distanciaText}</Text>
-          </View>
-        </View>
-      ))}
+      {times.map((t, index) => {
+        // Al pulsar una línea se abre su recorrido, en el sentido que pasa por
+        // esta parada. Solo si la reconocemos en el listado de líneas.
+        const linea = lineas.find((l) => lineaCore(l.lin) === lineaCore(t.linea));
+        return (
+          <Pressable
+            key={`${t.linea}-${index}`}
+            style={styles.timeRow}
+            onPress={
+              linea
+                ? () =>
+                    navigation.navigate('LineaParadas', {
+                      linea,
+                      resaltarParada: parada.stopCode,
+                    })
+                : undefined
+            }
+            disabled={!linea}
+            accessible
+            accessibilityRole={linea ? 'button' : undefined}
+            accessibilityLabel={spokenTiempo(t)}
+            accessibilityHint={
+              linea ? 'Toca dos veces para ver el recorrido de esta línea' : undefined
+            }
+          >
+            <Text style={styles.timeLinea}>{t.linea}</Text>
+            <View style={styles.timeRight}>
+              <Text style={styles.timeMin}>{t.tiempoText || '—'}</Text>
+              <Text style={styles.timeDist}>{t.distanciaText}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
