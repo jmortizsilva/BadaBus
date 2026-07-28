@@ -23,6 +23,23 @@ export default function LineaParadasScreen() {
   const [sentido, setSentido] = useState<1 | 2>(1);
   const sentidoAplicado = useRef(false);
 
+  // Para desplazar automáticamente hasta la parada de origen: guardamos la
+  // posición del contenedor de paradas y la de la fila resaltada, y hacemos
+  // scroll una sola vez cuando conocemos ambas.
+  const scrollRef = useRef<ScrollView>(null);
+  const [cardY, setCardY] = useState<number | undefined>(undefined);
+  const [filaY, setFilaY] = useState<number | undefined>(undefined);
+  const scrollHecho = useRef(false);
+
+  useEffect(() => {
+    if (scrollHecho.current || !resaltarParada || cardY === undefined || filaY === undefined) {
+      return;
+    }
+    scrollHecho.current = true;
+    const y = Math.max(0, cardY + filaY - 12);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: true }));
+  }, [cardY, filaY, resaltarParada]);
+
   // Encabezado único: la barra muestra "Línea X" y el cuerpo, el recorrido.
   useLayoutEffect(() => {
     navigation.setOptions({ title: `Línea ${linea.lin}` });
@@ -71,6 +88,7 @@ export default function LineaParadasScreen() {
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={styles.content}
       accessibilityLabel={`Paradas de la línea ${linea.lin}`}
@@ -101,17 +119,21 @@ export default function LineaParadasScreen() {
       ) : null}
 
       {visibles.length > 0 && (
-        <View style={styles.card}>
-          {visibles.map((parada, i) => (
-            <LineaParadaRow
-              key={`${parada.stopCode}-${i}`}
-              parada={parada}
-              order={i + 1}
-              isLast={i === visibles.length - 1}
-              resaltar={parada.stopCode === resaltarParada}
-              onOpen={() => navigation.navigate('Parada', { parada })}
-            />
-          ))}
+        <View style={styles.card} onLayout={(e) => setCardY(e.nativeEvent.layout.y)}>
+          {visibles.map((parada, i) => {
+            const resaltar = parada.stopCode === resaltarParada;
+            return (
+              <LineaParadaRow
+                key={`${parada.stopCode}-${i}`}
+                parada={parada}
+                order={i + 1}
+                isLast={i === visibles.length - 1}
+                resaltar={resaltar}
+                onLayout={resaltar ? (y) => setFilaY(y) : undefined}
+                onOpen={() => navigation.navigate('Parada', { parada })}
+              />
+            );
+          })}
         </View>
       )}
     </ScrollView>
@@ -123,18 +145,21 @@ function LineaParadaRow({
   order,
   isLast,
   resaltar,
+  onLayout,
   onOpen,
 }: {
   parada: Parada;
   order: number;
   isLast: boolean;
   resaltar?: boolean;
+  onLayout?: (y: number) => void;
   onOpen: () => void;
 }) {
   const { accessibilityActions, onAccessibilityAction, fav } = useParadaActions(parada, onOpen);
   return (
     <Pressable
       style={[styles.row, !isLast && styles.divider, resaltar && styles.rowResaltada]}
+      onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={`${resaltar ? 'Tu parada. ' : ''}${parada.stopName}.${
