@@ -51,7 +51,7 @@ export function useParadaActions(parada: Parada, onOpen: () => void) {
       }
       handlers.get(name)?.();
     },
-    [handlers, onOpen]
+    [handlers, onOpen],
   );
 
   return { accessibilityActions, onAccessibilityAction, fav, lineas };

@@ -34,17 +34,15 @@ async function fetchJson<T>(url: string): Promise<T> {
 export async function getLineas(): Promise<Linea[]> {
   const payload = await fetchJson<{ ok: boolean; data?: any[] }>(`${API_BASE}?action=lineas`);
   return (payload.data ?? [])
-    .map(
-      (raw): Linea => ({
-        id: String(raw?.id ?? ''),
-        lin: String(raw?.lin ?? '').trim(),
-        nombre: String(raw?.nombre ?? '').trim(),
-        descripcion: String(raw?.descripcion ?? '').trim(),
-        colorFondo: String(raw?.color_fondo ?? '888888'),
-        colorTexto: String(raw?.color_texto ?? 'FFFFFF'),
-        orden: toNumber(raw?.orden) ?? 999,
-      })
-    )
+    .map((raw): Linea => ({
+      id: String(raw?.id ?? ''),
+      lin: String(raw?.lin ?? '').trim(),
+      nombre: String(raw?.nombre ?? '').trim(),
+      descripcion: String(raw?.descripcion ?? '').trim(),
+      colorFondo: String(raw?.color_fondo ?? '888888'),
+      colorTexto: String(raw?.color_texto ?? 'FFFFFF'),
+      orden: toNumber(raw?.orden) ?? 999,
+    }))
     .filter((l) => l.id)
     .sort((a, b) => a.orden - b.orden);
 }
@@ -83,7 +81,7 @@ export interface DiaServicio {
 export async function getDiaServicio(lineaId: string): Promise<DiaServicio | undefined> {
   try {
     const corr = await fetchJson<any>(
-      `${API_BASE}?action=correspondencias&linea=${encodeURIComponent(lineaId)}`
+      `${API_BASE}?action=correspondencias&linea=${encodeURIComponent(lineaId)}`,
     );
     const tipoDia = String(corr?.current_tipo_dia ?? '').trim();
     const etiqueta = String(corr?.etiqueta_dia ?? '').trim();
@@ -103,9 +101,9 @@ export async function getDiaServicio(lineaId: string): Promise<DiaServicio | und
 export async function getParadasLinea(lineaId: string): Promise<Parada[]> {
   const [paradasRes, corr] = await Promise.all([
     fetchJson<{ data?: any[] }>(`${API_BASE}?action=paradas&linea=${encodeURIComponent(lineaId)}`),
-    fetchJson<any>(`${API_BASE}?action=correspondencias&linea=${encodeURIComponent(lineaId)}`).catch(
-      () => null
-    ),
+    fetchJson<any>(
+      `${API_BASE}?action=correspondencias&linea=${encodeURIComponent(lineaId)}`,
+    ).catch(() => null),
   ]);
 
   const meta = new Map<string, any>();
@@ -136,7 +134,7 @@ export async function getParadasLinea(lineaId: string): Promise<Parada[]> {
   });
 
   result.sort(
-    (a, b) => (a.sentido ?? 1) - (b.sentido ?? 1) || (a.ordenSentido ?? 0) - (b.ordenSentido ?? 0)
+    (a, b) => (a.sentido ?? 1) - (b.sentido ?? 1) || (a.ordenSentido ?? 0) - (b.ordenSentido ?? 0),
   );
   return result;
 }
@@ -144,7 +142,7 @@ export async function getParadasLinea(lineaId: string): Promise<Parada[]> {
 /** Tiempos de paso en tiempo real de una parada, ordenados por minutos. */
 export async function getTiempos(stopCode: string): Promise<Tiempo[]> {
   const payload = await fetchJson<{ data?: any[] }>(
-    `${API_BASE}?action=tiempos&parada=${encodeURIComponent(stopCode)}`
+    `${API_BASE}?action=tiempos&parada=${encodeURIComponent(stopCode)}`,
   );
   return (payload.data ?? [])
     .map((raw): Tiempo => {
@@ -158,7 +156,9 @@ export async function getTiempos(stopCode: string): Promise<Tiempo[]> {
         distanciaM: firstInt(distanciaText),
       };
     })
-    .sort((a, b) => (a.minutos ?? Number.MAX_SAFE_INTEGER) - (b.minutos ?? Number.MAX_SAFE_INTEGER));
+    .sort(
+      (a, b) => (a.minutos ?? Number.MAX_SAFE_INTEGER) - (b.minutos ?? Number.MAX_SAFE_INTEGER),
+    );
 }
 
 /**
@@ -172,7 +172,7 @@ export async function getAllStops(lineas: Linea[]): Promise<Parada[]> {
   for (const linea of lineas) {
     try {
       const res = await fetchJson<{ data?: any[] }>(
-        `${API_BASE}?action=paradas&linea=${encodeURIComponent(linea.id)}`
+        `${API_BASE}?action=paradas&linea=${encodeURIComponent(linea.id)}`,
       );
       (res.data ?? []).forEach((p) => {
         const code = String(p?.stop_code);

@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import { DiaServicio, getAllStops, getDiaServicio, getLineas } from '../services/tubasa';
 import { Linea, Parada } from '../types';
@@ -73,44 +82,16 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
 
   // Refs para leer el estado más reciente dentro de callbacks sin recrearlos.
+  // Se actualizan en un efecto: escribir un ref durante el render lo prohíbe
+  // react-hooks/refs desde el SDK 57.
   const lineasRef = useRef<Linea[]>([]);
-  lineasRef.current = lineas;
   const stopsRef = useRef<Parada[]>([]);
-  stopsRef.current = stops;
-
-  // Carga inicial desde caché.
   useEffect(() => {
-    const load = async () => {
-      const [favRaw, lineasRaw, stopsRaw, locRaw, radiusRaw] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_FAVORITES),
-        AsyncStorage.getItem(STORAGE_LINEAS),
-        AsyncStorage.getItem(STORAGE_STOPS),
-        AsyncStorage.getItem(STORAGE_LOCATION),
-        AsyncStorage.getItem(STORAGE_RADIUS),
-      ]);
-      parseInto(favRaw, setFavorites);
-      parseInto(lineasRaw, setLineas);
-      parseInto(stopsRaw, setStops);
-      const radius = Number(radiusRaw);
-      if (Number.isFinite(radius) && radius > 0) {
-        setSearchRadiusState(radius);
-      }
-      if (locRaw) {
-        try {
-          const parsed = JSON.parse(locRaw) as CurrentLocation;
-          if (parsed?.lat !== undefined && parsed?.lon !== undefined) {
-            setCurrentLocation(parsed);
-          }
-        } catch {
-          // ignora caché corrupta
-        }
-      }
-      // Refresca líneas si la caché está vacía o caducada.
-      void refreshLineas(false);
-    };
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    lineasRef.current = lineas;
+  }, [lineas]);
+  useEffect(() => {
+    stopsRef.current = stops;
+  }, [stops]);
 
   // Anuncia por VoiceOver cualquier mensaje de estado nuevo.
   useEffect(() => {
@@ -162,45 +143,76 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const ensureStops = useCallback(
-    async (force = false) => {
-      if (!force) {
-        const ts = Number((await AsyncStorage.getItem(STORAGE_STOPS_TS)) ?? 0);
-        if (stopsRef.current.length > 0 && Date.now() - ts < STATIC_TTL_MS) {
-          return;
-        }
+  // Carga inicial desde caché.
+  useEffect(() => {
+    const load = async () => {
+      const [favRaw, lineasRaw, stopsRaw, locRaw, radiusRaw] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_FAVORITES),
+        AsyncStorage.getItem(STORAGE_LINEAS),
+        AsyncStorage.getItem(STORAGE_STOPS),
+        AsyncStorage.getItem(STORAGE_LOCATION),
+        AsyncStorage.getItem(STORAGE_RADIUS),
+      ]);
+      parseInto(favRaw, setFavorites);
+      parseInto(lineasRaw, setLineas);
+      parseInto(stopsRaw, setStops);
+      const radius = Number(radiusRaw);
+      if (Number.isFinite(radius) && radius > 0) {
+        setSearchRadiusState(radius);
       }
-      // Necesitamos las líneas para recorrer sus paradas.
-      let baseLineas = lineasRef.current;
-      if (baseLineas.length === 0) {
+      if (locRaw) {
         try {
-          baseLineas = await getLineas();
-          setLineas(baseLineas);
+          const parsed = JSON.parse(locRaw) as CurrentLocation;
+          if (parsed?.lat !== undefined && parsed?.lon !== undefined) {
+            setCurrentLocation(parsed);
+          }
         } catch {
-          setMessage('No se pudo preparar el listado de paradas.');
-          return;
+          // ignora caché corrupta
         }
       }
-      setLoadingStops(true);
+      // Refresca líneas si la caché está vacía o caducada.
+      void refreshLineas(false);
+    };
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const ensureStops = useCallback(async (force = false) => {
+    if (!force) {
+      const ts = Number((await AsyncStorage.getItem(STORAGE_STOPS_TS)) ?? 0);
+      if (stopsRef.current.length > 0 && Date.now() - ts < STATIC_TTL_MS) {
+        return;
+      }
+    }
+    // Necesitamos las líneas para recorrer sus paradas.
+    let baseLineas = lineasRef.current;
+    if (baseLineas.length === 0) {
       try {
-        const data = await getAllStops(baseLineas);
-        if (data.length > 0) {
-          setStops(data);
-          await Promise.all([
-            AsyncStorage.setItem(STORAGE_STOPS, JSON.stringify(data)),
-            AsyncStorage.setItem(STORAGE_STOPS_TS, String(Date.now())),
-          ]);
-        }
-      } catch (error) {
-        if (stopsRef.current.length === 0) {
-          setMessage(`No se pudieron cargar las paradas: ${errText(error)}`);
-        }
-      } finally {
-        setLoadingStops(false);
+        baseLineas = await getLineas();
+        setLineas(baseLineas);
+      } catch {
+        setMessage('No se pudo preparar el listado de paradas.');
+        return;
       }
-    },
-    []
-  );
+    }
+    setLoadingStops(true);
+    try {
+      const data = await getAllStops(baseLineas);
+      if (data.length > 0) {
+        setStops(data);
+        await Promise.all([
+          AsyncStorage.setItem(STORAGE_STOPS, JSON.stringify(data)),
+          AsyncStorage.setItem(STORAGE_STOPS_TS, String(Date.now())),
+        ]);
+      }
+    } catch (error) {
+      if (stopsRef.current.length === 0) {
+        setMessage(`No se pudieron cargar las paradas: ${errText(error)}`);
+      }
+    } finally {
+      setLoadingStops(false);
+    }
+  }, []);
 
   // silent=true: refresco automático al entrar en Inicio. No pide permiso si aún no
   // se ha concedido (para no molestar en cada foco) ni muestra spinner/anuncios.
@@ -217,7 +229,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
           if (permission.status !== 'granted') {
             Alert.alert(
               'Permiso denegado',
-              'Necesito permiso de ubicación para mostrarte las paradas más cercanas.'
+              'Necesito permiso de ubicación para mostrarte las paradas más cercanas.',
             );
             return;
           }
@@ -259,7 +271,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [ensureStops]
+    [ensureStops],
   );
 
   const setSearchRadiusM = useCallback(async (meters: number) => {
@@ -274,7 +286,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
 
   const isFavorite = useCallback(
     (stopCode: string) => favorites.some((f) => f.stopCode === stopCode),
-    [favorites]
+    [favorites],
   );
 
   const addFavorite = useCallback(
@@ -294,7 +306,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       await persistFavorites([...favorites, merged]);
       setMessage(`${merged.stopName} añadida a favoritos.`);
     },
-    [favorites, persistFavorites]
+    [favorites, persistFavorites],
   );
 
   const removeFavorite = useCallback(
@@ -305,14 +317,14 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
         setMessage(`${removed.stopName} quitada de favoritos.`);
       }
     },
-    [favorites, persistFavorites]
+    [favorites, persistFavorites],
   );
 
   const findStop = useCallback(
     (stopCode: string) =>
       stopsRef.current.find((s) => s.stopCode === stopCode) ??
       favorites.find((f) => f.stopCode === stopCode),
-    [favorites]
+    [favorites],
   );
 
   const searchStops = useCallback((query: string, limit = 25): Parada[] => {
@@ -390,7 +402,7 @@ export function TubasaProvider({ children }: { children: ReactNode }) {
       findStop,
       searchStops,
       nearbyStops,
-    ]
+    ],
   );
 
   return <TubasaContext.Provider value={value}>{children}</TubasaContext.Provider>;

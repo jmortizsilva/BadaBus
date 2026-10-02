@@ -6,12 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0e1a15"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.jmortizsilva.tubasa",
@@ -37,13 +31,20 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0e1a15"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0e1a15"
+        }
+      ],
       "react-native-bottom-tabs",
       [
         "expo-location",

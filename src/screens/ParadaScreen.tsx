@@ -56,18 +56,36 @@ export default function ParadaScreen() {
         }
       }
     },
-    [parada.stopCode]
+    [parada.stopCode],
   );
 
+  // La primera carga va aquí y no por load(false): los estados iniciales ya
+  // dicen "cargando", y llamar desde el efecto a algo que pone estado lo
+  // prohíbe react-hooks/set-state-in-effect.
   useEffect(() => {
     mounted.current = true;
-    void load(false);
+    getTiempos(parada.stopCode)
+      .then((data) => {
+        if (mounted.current) {
+          setTimes(data);
+        }
+      })
+      .catch((err) => {
+        if (mounted.current) {
+          setError(String((err as Error).message ?? err));
+        }
+      })
+      .finally(() => {
+        if (mounted.current) {
+          setLoading(false);
+        }
+      });
     const timer = setInterval(() => void load(true), AUTO_REFRESH_MS);
     return () => {
       mounted.current = false;
       clearInterval(timer);
     };
-  }, [load]);
+  }, [load, parada.stopCode]);
 
   const fav = isFavorite(parada.stopCode);
 
@@ -75,8 +93,7 @@ export default function ParadaScreen() {
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
-      accessibilityLabel={`Parada ${parada.stopName}`}
-    >
+      accessibilityLabel={`Parada ${parada.stopName}`}>
       <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
           {parada.stopName}
@@ -89,16 +106,14 @@ export default function ParadaScreen() {
           style={styles.secondaryButton}
           onPress={() => void load(false)}
           accessibilityRole="button"
-          accessibilityLabel="Actualizar tiempos"
-        >
+          accessibilityLabel="Actualizar tiempos">
           <Text style={styles.secondaryText}>Actualizar</Text>
         </Pressable>
         <Pressable
           style={[styles.secondaryButton, fav && styles.favActive]}
           onPress={() => (fav ? removeFavorite(parada.stopCode) : addFavorite(parada))}
           accessibilityRole="button"
-          accessibilityLabel={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-        >
+          accessibilityLabel={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'}>
           <Text style={styles.secondaryText}>{fav ? '★ En favoritos' : '☆ Favorito'}</Text>
         </Pressable>
       </View>
@@ -123,8 +138,7 @@ export default function ParadaScreen() {
             style={styles.secondaryButton}
             onPress={() => void load(false)}
             accessibilityRole="button"
-            accessibilityLabel="Reintentar"
-          >
+            accessibilityLabel="Reintentar">
             <Text style={styles.secondaryText}>Reintentar</Text>
           </Pressable>
         </View>
@@ -157,8 +171,7 @@ export default function ParadaScreen() {
             accessibilityLabel={spokenTiempo(t)}
             accessibilityHint={
               linea ? 'Toca dos veces para ver el recorrido de esta línea' : undefined
-            }
-          >
+            }>
             <Text style={styles.timeLinea}>{t.linea}</Text>
             <View style={styles.timeRight}>
               <Text style={styles.timeMin}>{t.tiempoText || '—'}</Text>

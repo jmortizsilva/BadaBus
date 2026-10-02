@@ -30,12 +30,12 @@ export default function InicioHomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshLocation({ silent: true });
-    }, [refreshLocation])
+    }, [refreshLocation]),
   );
 
   const nearby = useMemo(
     () => (currentLocation ? nearbyStops() : []),
-    [currentLocation, nearbyStops]
+    [currentLocation, nearbyStops],
   );
 
   return (
@@ -45,7 +45,10 @@ export default function InicioHomeScreen() {
       </Text>
 
       {diaServicio?.etiqueta ? (
-        <View style={styles.diaBanner} accessible accessibilityLabel={`Horario activo: ${diaServicio.etiqueta}`}>
+        <View
+          style={styles.diaBanner}
+          accessible
+          accessibilityLabel={`Horario activo: ${diaServicio.etiqueta}`}>
           <Text style={styles.diaText}>🗓️ {diaServicio.etiqueta}</Text>
         </View>
       ) : null}
@@ -55,8 +58,7 @@ export default function InicioHomeScreen() {
         onPress={() => void refreshLocation()}
         accessibilityRole="button"
         accessibilityLabel="Actualizar mi ubicación"
-        accessibilityHint="Usa el GPS para buscar las paradas más cercanas"
-      >
+        accessibilityHint="Usa el GPS para buscar las paradas más cercanas">
         <Text style={styles.buttonText}>📍 Actualizar ubicación</Text>
       </Pressable>
       {(loadingLocation || loadingStops) && (
@@ -87,12 +89,15 @@ export default function InicioHomeScreen() {
         Paradas cercanas
       </Text>
       {!currentLocation ? (
-        <Text style={styles.note}>Pulsa "Actualizar ubicación" para ver las paradas a tu alrededor.</Text>
+        <Text style={styles.note}>
+          {'Pulsa "Actualizar ubicación" para ver las paradas a tu alrededor.'}
+        </Text>
       ) : !stopsReady ? (
         <Text style={styles.note}>Preparando el listado de paradas…</Text>
       ) : nearby.length === 0 ? (
         <Text style={styles.note}>
-          No hay paradas en un radio de {formatDistance(searchRadiusM)}. Puedes ampliarlo en Ajustes.
+          No hay paradas en un radio de {formatDistance(searchRadiusM)}. Puedes ampliarlo en
+          Ajustes.
         </Text>
       ) : (
         <View style={styles.card}>

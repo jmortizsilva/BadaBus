@@ -20,15 +20,22 @@ type Nav = NativeStackNavigationProp<LineasStackParamList, 'LineasList'>;
 
 export default function LineasListScreen() {
   const navigation = useNavigation<Nav>();
-  const { lineas, loadingLineas, refreshLineas, ensureStops, loadingStops, stopsReady, searchStops } =
-    useTubasa();
+  const {
+    lineas,
+    loadingLineas,
+    refreshLineas,
+    ensureStops,
+    loadingStops,
+    stopsReady,
+    searchStops,
+  } = useTubasa();
   const [query, setQuery] = useState('');
 
   useFocusEffect(
     useCallback(() => {
       void refreshLineas(false);
       void ensureStops(false);
-    }, [refreshLineas, ensureStops])
+    }, [refreshLineas, ensureStops]),
   );
 
   const q = query.trim();
@@ -44,8 +51,7 @@ export default function LineasListScreen() {
     <ScrollView
       contentContainerStyle={styles.content}
       accessibilityLabel="Pantalla Líneas"
-      keyboardShouldPersistTaps="handled"
-    >
+      keyboardShouldPersistTaps="handled">
       <Text style={styles.title} accessibilityRole="header">
         Líneas
       </Text>
@@ -91,7 +97,7 @@ export default function LineasListScreen() {
           )}
 
           {stopsReady && results.length === 0 && !directCode && (
-            <Text style={styles.note}>Sin resultados para "{q}".</Text>
+            <Text style={styles.note}>{`Sin resultados para "${q}".`}</Text>
           )}
         </>
       ) : (
@@ -100,7 +106,9 @@ export default function LineasListScreen() {
             <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando líneas" />
           )}
           {!loadingLineas && lineas.length === 0 && (
-            <Text style={styles.note}>No se han podido cargar las líneas. Comprueba tu conexión.</Text>
+            <Text style={styles.note}>
+              No se han podido cargar las líneas. Comprueba tu conexión.
+            </Text>
           )}
           <View style={styles.card}>
             {lineas.map((linea, i) => (
@@ -118,7 +126,15 @@ export default function LineasListScreen() {
   );
 }
 
-function LineaRow({ linea, isLast, onPress }: { linea: Linea; isLast: boolean; onPress: () => void }) {
+function LineaRow({
+  linea,
+  isLast,
+  onPress,
+}: {
+  linea: Linea;
+  isLast: boolean;
+  onPress: () => void;
+}) {
   const bg = hexColor(linea.colorFondo, theme.primaryDark);
   const fg = hexColor(linea.colorTexto, '#ffffff');
   return (
@@ -127,8 +143,7 @@ function LineaRow({ linea, isLast, onPress }: { linea: Linea; isLast: boolean; o
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Línea ${linea.lin}. ${linea.descripcion}`}
-      accessibilityHint="Toca dos veces para ver sus paradas"
-    >
+      accessibilityHint="Toca dos veces para ver sus paradas">
       <View style={[styles.badge, { backgroundColor: bg }]} importantForAccessibility="no">
         <Text style={[styles.badgeText, { color: fg }]}>{linea.lin}</Text>
       </View>

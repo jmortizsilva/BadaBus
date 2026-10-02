@@ -8,11 +8,7 @@ import { spokenTiempo } from './tiempos';
  * "L5"->"5", "LC1"->"C1", "LM2"->"M2", "L18N"->"18N", "LÍNEA 18F"->"18F", "S1"->"S1".
  */
 export function lineaCore(label: string): string {
-  let s = label
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toUpperCase()
-    .trim();
+  let s = label.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
   s = s.replace(/^LINEA\s*/, '');
   // En las etiquetas de TUBASA la "L" inicial es el prefijo de "Línea" (L5, LC1,
   // LM2, L18N, LCA...). Las líneas especiales "S1"/"S2" no llevan L, así que quitar

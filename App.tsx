@@ -30,8 +30,7 @@ export default function App() {
         <Tab.Navigator
           tabBarStyle={{ backgroundColor: theme.card }}
           tabBarActiveTintColor={theme.primary}
-          tabBarInactiveTintColor={theme.textMuted}
-        >
+          tabBarInactiveTintColor={theme.textMuted}>
           <Tab.Screen
             name="Inicio"
             component={InicioStack}

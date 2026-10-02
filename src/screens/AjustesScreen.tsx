@@ -1,6 +1,5 @@
 import Constants from 'expo-constants';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Pressable } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { DEFAULT_RADIUS, RADIUS_OPTIONS, useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
 import { formatDistance } from '../utils/distance';
@@ -18,9 +17,7 @@ export default function AjustesScreen() {
       <Text style={styles.sectionHeader} accessibilityRole="header">
         Radio de búsqueda de paradas cercanas
       </Text>
-      <Text style={styles.note}>
-        Distancia máxima para mostrar paradas cercanas en Inicio.
-      </Text>
+      <Text style={styles.note}>Distancia máxima para mostrar paradas cercanas en Inicio.</Text>
 
       <View style={styles.card}>
         {RADIUS_OPTIONS.map((meters, i) => {
@@ -28,15 +25,18 @@ export default function AjustesScreen() {
           return (
             <Pressable
               key={meters}
-              style={[styles.row, i < RADIUS_OPTIONS.length - 1 && styles.divider, selected && styles.rowSelected]}
+              style={[
+                styles.row,
+                i < RADIUS_OPTIONS.length - 1 && styles.divider,
+                selected && styles.rowSelected,
+              ]}
               onPress={() => void setSearchRadiusM(meters)}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={`${formatDistance(meters)}${
                 meters === DEFAULT_RADIUS ? ', valor por defecto' : ''
               }`}
-              accessibilityHint="Toca dos veces para usar este radio de búsqueda"
-            >
+              accessibilityHint="Toca dos veces para usar este radio de búsqueda">
               <Text style={styles.rowText}>{formatDistance(meters)}</Text>
               <Text style={styles.check}>{selected ? '✓' : ''}</Text>
             </Pressable>
@@ -55,8 +55,8 @@ export default function AjustesScreen() {
       </View>
 
       <Text style={styles.footer}>
-        BadaBus · Datos del transporte urbano de Badajoz (TUBASA). Los tiempos de paso
-        son en tiempo real.
+        BadaBus · Datos del transporte urbano de Badajoz (TUBASA). Los tiempos de paso son en tiempo
+        real.
       </Text>
     </ScrollView>
   );

@@ -17,11 +17,14 @@ export default function LineaParadasScreen() {
   // tiempo de llegada), para abrir su sentido y marcarla en el listado.
   const { linea, resaltarParada } = route.params;
 
-  const [paradas, setParadas] = useState<Parada[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [sentido, setSentido] = useState<1 | 2>(1);
-  const sentidoAplicado = useRef(false);
+  // La carga lleva el id de la línea a la que pertenece: así "cargando" se
+  // deduce (la carga no es de esta línea) en vez de ponerlo a mano en el efecto.
+  const [carga, setCarga] = useState<{ id: string; paradas: Parada[]; error: string }>();
+  const loading = carga?.id !== linea.id;
+  const paradas = useMemo(() => (loading ? [] : carga.paradas), [loading, carga]);
+  const error = loading ? '' : carga.error;
+  // undefined hasta que la persona cambia de sentido a mano.
+  const [sentidoElegido, setSentidoElegido] = useState<1 | 2>();
 
   // Para desplazar automáticamente hasta la parada de origen: guardamos la
   // posición del contenedor de paradas y la de la fila resaltada, y hacemos
@@ -47,28 +50,23 @@ export default function LineaParadasScreen() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError('');
     getParadasLinea(linea.id)
-      .then((data) => active && setParadas(data))
-      .catch((err) => active && setError(String((err as Error).message ?? err)))
-      .finally(() => active && setLoading(false));
+      .then((data) => active && setCarga({ id: linea.id, paradas: data, error: '' }))
+      .catch(
+        (err) =>
+          active &&
+          setCarga({ id: linea.id, paradas: [], error: String((err as Error).message ?? err) }),
+      );
     return () => {
       active = false;
     };
   }, [linea.id]);
 
   // Al venir de una parada concreta, abre el sentido en que esa línea la sirve.
-  useEffect(() => {
-    if (sentidoAplicado.current || !resaltarParada || paradas.length === 0) {
-      return;
-    }
-    const origen = paradas.find((p) => p.stopCode === resaltarParada);
-    if (origen?.sentido) {
-      setSentido(origen.sentido);
-    }
-    sentidoAplicado.current = true;
-  }, [paradas, resaltarParada]);
+  const sentidoOrigen = resaltarParada
+    ? paradas.find((p) => p.stopCode === resaltarParada)?.sentido
+    : undefined;
+  const sentido = sentidoElegido ?? sentidoOrigen ?? 1;
 
   const sentidosDisponibles = useMemo(() => {
     const set = new Set<1 | 2>();
@@ -82,7 +80,7 @@ export default function LineaParadasScreen() {
       paradas
         .filter((p) => (hayDosSentidos ? (p.sentido ?? 1) === sentido : true))
         .sort((a, b) => (a.ordenSentido ?? 0) - (b.ordenSentido ?? 0)),
-    [paradas, sentido, hayDosSentidos]
+    [paradas, sentido, hayDosSentidos],
   );
   const destino = visibles.length > 0 ? visibles[visibles.length - 1].stopName : undefined;
 
@@ -91,8 +89,7 @@ export default function LineaParadasScreen() {
       ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={styles.content}
-      accessibilityLabel={`Paradas de la línea ${linea.lin}`}
-    >
+      accessibilityLabel={`Paradas de la línea ${linea.lin}`}>
       <Text style={styles.header} accessibilityRole="header">
         {linea.descripcion}
       </Text>
@@ -100,11 +97,10 @@ export default function LineaParadasScreen() {
       {hayDosSentidos && (
         <Pressable
           style={styles.sentidoButton}
-          onPress={() => setSentido((s) => (s === 1 ? 2 : 1))}
+          onPress={() => setSentidoElegido(sentido === 1 ? 2 : 1)}
           accessibilityRole="button"
           accessibilityLabel={`Cambiar sentido. Ahora: sentido ${sentido}${destino ? `, hacia ${destino}` : ''}`}
-          accessibilityHint="Toca dos veces para ver el otro sentido"
-        >
+          accessibilityHint="Toca dos veces para ver el otro sentido">
           <Text style={styles.sentidoText}>
             🔁 Sentido {sentido}
             {destino ? ` · hacia ${destino}` : ''}
@@ -167,9 +163,10 @@ function LineaParadaRow({
       }${fav ? ' En favoritos.' : ''}`}
       accessibilityHint="Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea."
       accessibilityActions={accessibilityActions}
-      onAccessibilityAction={onAccessibilityAction}
-    >
-      <View style={[styles.orderBadge, resaltar && styles.orderBadgeResaltada]} importantForAccessibility="no">
+      onAccessibilityAction={onAccessibilityAction}>
+      <View
+        style={[styles.orderBadge, resaltar && styles.orderBadgeResaltada]}
+        importantForAccessibility="no">
         <Text style={[styles.orderText, resaltar && styles.orderTextResaltada]}>{order}</Text>
       </View>
       <View style={styles.rowText}>
