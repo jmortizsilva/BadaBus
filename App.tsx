@@ -11,6 +11,7 @@ import { TabParamList } from './src/navigation/types';
 import AjustesScreen from './src/screens/AjustesScreen';
 import { TubasaProvider } from './src/state/TubasaContext';
 import { theme } from './src/theme';
+import { useActualizaciones } from './src/utils/actualizaciones';
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
 
@@ -27,6 +28,8 @@ const navigationTheme = {
 };
 
 export default function App() {
+  useActualizaciones();
+
   return (
     <TubasaProvider>
       <StatusBar style="light" />

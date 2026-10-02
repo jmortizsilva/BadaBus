@@ -3,6 +3,10 @@
     "name": "BadaBus",
     "slug": "tubasa-badajoz",
     "version": "1.0.1",
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/bfbb8cd5-c7c3-4090-a85f-80d2e431d4d0"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

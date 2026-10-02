@@ -17,6 +17,10 @@ App Store. Con ella puedes instalar BadaBus en cualquier iPhone, sin cables ni r
 Cuando haya una versión nueva, TestFlight te avisa con una notificación. Abres TestFlight y
 pulsas **Actualizar** junto a BadaBus.
 
+Los cambios pequeños llegan además sin pasar por TestFlight: al abrir BadaBus te pregunta
+"Nueva versión disponible" y, si aceptas, se reinicia con la versión nueva y te cuenta qué ha
+cambiado. Si dices "Ahora no", se instala sola la próxima vez que abras la app.
+
 ## Cosas a tener en cuenta
 
 - Cada versión de prueba **caduca a los 90 días**. Si la app deja de abrir con un aviso de

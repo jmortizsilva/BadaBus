@@ -39,7 +39,10 @@ Usa la API interna del portal de tiempos de llegada de TUBASA (JSON, sin API key
 
 ## Accesibilidad (VoiceOver)
 
-- Pestañas nativas reales (`react-native-bottom-tabs` = `UITabBarController`).
+- Pestañas nativas reales (`UITabBarController`), con el navegador nativo de React
+  Navigation (`@react-navigation/bottom-tabs/unstable`, sobre `react-native-screens`).
+  **No usar `react-native-bottom-tabs`**: en iOS 26/27, con iconos, VoiceOver dejaba
+  "seleccionada" cada pestaña ya visitada (callstack/react-native-bottom-tabs#590).
 - **Acciones de rotor unificadas** en todas las listas de paradas (favoritas, cercanas
   y paradas de una línea): doble toque abre la parada; una acción por cada línea
   consulta y **anuncia su tiempo en vivo** (petición fresca en el momento); una acción
@@ -64,10 +67,27 @@ hace falta un *development build* con EAS (no requiere Mac).
 Comprobaciones locales sin dispositivo:
 
 ```
-npm run typecheck        # tsc --noEmit
+npm run verificar        # tipos, lint, pruebas y empaquetado del bundle de iOS
 npx expo-doctor          # salud del proyecto
-npx expo export --platform ios   # empaqueta el bundle (detecta errores de import)
+npm ci --include=dev     # lo mismo que ejecuta EAS
 ```
+
+### Actualizaciones por aire (EAS Update)
+
+`runtimeVersion` es **fija** (en `app.json`), no por huella: desde Windows la huella local
+no coincide con la que calcula EAS y las actualizaciones se ignoran en silencio.
+
+- **Por aire solo va JavaScript.** Si cambia algo nativo (subir de SDK, añadir un módulo,
+  tocar permisos o plugins), se sube `runtimeVersion` y se compila de nuevo.
+- Antes de publicar: rellenar `src/novedades.ts` (es lo que se lee al usuario tras
+  actualizar) y dejar `git status` limpio, porque se publica la carpeta tal cual.
+
+```
+eas update --channel production --environment production --platform ios --message "..."
+```
+
+La app comprueba al abrir y al volver a primer plano, pregunta antes de reiniciar y cuenta
+las novedades una vez aplicadas (`src/utils/actualizaciones.ts`).
 
 ## Estructura
 
