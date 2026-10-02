@@ -45,7 +45,6 @@
           "backgroundColor": "#0e1a15"
         }
       ],
-      "react-native-bottom-tabs",
       [
         "expo-location",
         {
