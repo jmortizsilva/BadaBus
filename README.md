@@ -104,7 +104,18 @@ src/
   theme.ts                  Paleta centralizada
 ```
 
-## Pendiente
+## Lo que la API no da
 
-- Opcional: mapa de paradas, avisos/incidencias, horarios por franjas (la API
-  distingue laborable/sábado/domingo en `correspondencias`).
+La API solo tiene `lineas`, `paradas`, `tiempos` y `correspondencias`
+(comprobado en octubre de 2026: cualquier otra acción devuelve "Acción no
+válida"). De ahí salen dos ideas descartadas:
+
+- **Horarios**: no hay horas de paso. Lo que `correspondencias` separa por
+  laborable, sábado y domingo es el sentido, el orden de las paradas y los
+  transbordos, y la app ya lo usa según el día.
+- **Avisos e incidencias**: no hay endpoint. Habría que sacarlos de la web de
+  TUBASA.
+
+Un mapa de paradas sí se podría hacer (las paradas traen coordenadas), pero
+pide una dependencia nueva y con VoiceOver aporta poco frente a la lista de
+paradas cercanas.
