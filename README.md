@@ -106,7 +106,5 @@ src/
 
 ## Pendiente
 
-- **Iconos y splash**: ahora mismo son los de EasyWeather como placeholder
-  (`assets/*.png`). Diseñar los propios de Tubasa.
 - Opcional: mapa de paradas, avisos/incidencias, horarios por franjas (la API
   distingue laborable/sábado/domingo en `correspondencias`).
