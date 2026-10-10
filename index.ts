@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Antes que App: registra la tarea del aviso de bajada (ver el propio fichero).
+import './src/services/tareaSeguimiento';
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

@@ -2,8 +2,8 @@
   "expo": {
     "name": "BadaBus",
     "slug": "tubasa-badajoz",
-    "version": "1.0.1",
-    "runtimeVersion": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": "1.1.0",
     "updates": {
       "url": "https://u.expo.dev/bfbb8cd5-c7c3-4090-a85f-80d2e431d4d0"
     },
@@ -28,6 +28,9 @@
             }
           }
         }
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "android": {
@@ -52,9 +55,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Tubasa usa tu ubicación para mostrarte las paradas de autobús más cercanas."
+          "locationWhenInUsePermission": "BadaBus usa tu ubicación para mostrarte las paradas de autobús más cercanas.",
+          "locationAlwaysAndWhenInUsePermission": "BadaBus usa tu ubicación en segundo plano solo mientras tienes un aviso de bajada activado, para avisarte de tu parada aunque la pantalla esté bloqueada.",
+          "locationAlwaysPermission": "BadaBus usa tu ubicación en segundo plano solo mientras tienes un aviso de bajada activado, para avisarte de tu parada aunque la pantalla esté bloqueada.",
+          "isIosBackgroundLocationEnabled": true,
+          "motionUsagePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "eas": {
