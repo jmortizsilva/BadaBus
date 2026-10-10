@@ -1,13 +1,26 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useParadaActions } from '../hooks/useParadaActions';
+import { useViajeActivo } from '../hooks/useViajeActivo';
 import { LineasStackParamList } from '../navigation/types';
+import { iniciarViaje, leerViajeActivo } from '../services/seguimientoViaje';
 import { getParadasLinea } from '../services/tubasa';
+import { useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
 import { Parada } from '../types';
+import { anunciarImportante } from '../utils/anuncios';
 import { etiquetaParadaRecorrido } from '../utils/etiquetas';
+import { textoErrorViaje, textoViaje } from '../utils/textosViaje';
 
 type Nav = NativeStackNavigationProp<LineasStackParamList, 'LineaParadas'>;
 
@@ -85,6 +98,58 @@ export default function LineaParadasScreen() {
   );
   const destino = visibles.length > 0 ? visibles[visibles.length - 1].stopName : undefined;
 
+  // Aviso de parada de bajada: se elige con el botón (modo elegir) o con la acción de
+  // rotor de cada parada.
+  const { currentLocation } = useTubasa();
+  const { viaje, refrescar } = useViajeActivo();
+  const [eligiendo, setEligiendo] = useState(false);
+  const viajeAqui =
+    viaje?.estado === 'activo' && viaje.lin === linea.lin && viaje.sentido === sentido
+      ? viaje
+      : undefined;
+
+  const activarAviso = useCallback(
+    async (bajada: Parada) => {
+      const empezar = async () => {
+        setEligiendo(false);
+        const desde = visibles.some((p) => p.stopCode === resaltarParada)
+          ? resaltarParada
+          : undefined;
+        const resultado = await iniciarViaje({
+          lin: linea.lin,
+          sentido,
+          secuencia: visibles,
+          bajada,
+          subida: {
+            codigo: desde,
+            punto: currentLocation
+              ? { lat: currentLocation.lat, lon: currentLocation.lon }
+              : undefined,
+          },
+        });
+        if (resultado.ok) {
+          await refrescar();
+          anunciarImportante(`Aviso activado, bajas en ${bajada.stopName}`);
+        } else {
+          Alert.alert('No se ha podido activar el aviso', textoErrorViaje(resultado.error), [
+            { text: 'Aceptar' },
+          ]);
+        }
+      };
+
+      const actual = await leerViajeActivo();
+      if (actual?.estado === 'activo') {
+        Alert.alert(`Ya tienes un aviso para bajar en ${actual.destinoNombre}`, undefined, [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Sustituir', onPress: () => void empezar() },
+        ]);
+        return;
+      }
+      await empezar();
+    },
+    [visibles, resaltarParada, linea.lin, sentido, currentLocation, refrescar],
+  );
+
   return (
     <ScrollView
       ref={scrollRef}
@@ -109,6 +174,23 @@ export default function LineaParadasScreen() {
         </Pressable>
       )}
 
+      {visibles.length > 0 && (
+        <Pressable
+          style={styles.sentidoButton}
+          onPress={() => {
+            const entrar = !eligiendo;
+            setEligiendo(entrar);
+            if (entrar) {
+              anunciarImportante('Elige la parada donde te bajas');
+            }
+          }}
+          accessibilityRole="button">
+          <Text style={styles.sentidoText}>{eligiendo ? 'Cancelar' : 'Avisarme al bajar'}</Text>
+        </Pressable>
+      )}
+      {eligiendo ? <Text style={styles.aviso}>Elige la parada donde te bajas</Text> : null}
+      {viajeAqui ? <Text style={styles.aviso}>{textoViaje(viajeAqui)}</Text> : null}
+
       {loading && <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando paradas" />}
       {!loading && error ? <Text style={styles.note}>Error: {error}</Text> : null}
       {!loading && !error && visibles.length === 0 ? (
@@ -127,7 +209,11 @@ export default function LineaParadasScreen() {
                 isLast={i === visibles.length - 1}
                 resaltar={resaltar}
                 onLayout={resaltar ? (y) => setFilaY(y) : undefined}
-                onOpen={() => navigation.navigate('Parada', { parada })}
+                eligiendo={eligiendo}
+                onOpen={() =>
+                  eligiendo ? void activarAviso(parada) : navigation.navigate('Parada', { parada })
+                }
+                onAvisarBajada={() => void activarAviso(parada)}
               />
             );
           })}
@@ -143,16 +229,24 @@ function LineaParadaRow({
   isLast,
   resaltar,
   onLayout,
+  eligiendo,
   onOpen,
+  onAvisarBajada,
 }: {
   parada: Parada;
   order: number;
   isLast: boolean;
   resaltar?: boolean;
   onLayout?: (y: number) => void;
+  eligiendo: boolean;
   onOpen: () => void;
+  onAvisarBajada: () => void;
 }) {
-  const { accessibilityActions, onAccessibilityAction, fav } = useParadaActions(parada, onOpen);
+  const { accessibilityActions, onAccessibilityAction, fav } = useParadaActions(
+    parada,
+    onOpen,
+    onAvisarBajada,
+  );
   return (
     <Pressable
       style={[styles.row, !isLast && styles.divider, resaltar && styles.rowResaltada]}
@@ -163,7 +257,11 @@ function LineaParadaRow({
         tuParada: Boolean(resaltar),
         favorita: fav,
       })}
-      accessibilityHint="Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea."
+      accessibilityHint={
+        eligiendo
+          ? 'Toca dos veces para avisarte al bajar aquí'
+          : 'Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea.'
+      }
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}>
       <View
@@ -205,6 +303,7 @@ const styles = StyleSheet.create({
   sentidoText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
   card: { backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden' },
   note: { color: theme.textMuted, fontSize: 15 },
+  aviso: { color: theme.textStrong, fontSize: 16, fontWeight: '600' },
   row: {
     minHeight: 44,
     paddingVertical: 12,

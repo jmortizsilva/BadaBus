@@ -3,10 +3,13 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import ParadaRow from '../components/ParadaRow';
+import { useViajeActivo } from '../hooks/useViajeActivo';
 import { InicioStackParamList } from '../navigation/types';
 import { useTubasa } from '../state/TubasaContext';
 import { theme } from '../theme';
+import { anunciarImportante } from '../utils/anuncios';
 import { formatDistance } from '../utils/distance';
+import { textoViaje } from '../utils/textosViaje';
 
 type Nav = NativeStackNavigationProp<InicioStackParamList, 'InicioHome'>;
 
@@ -24,6 +27,7 @@ export default function InicioHomeScreen() {
     nearbyStops,
     message,
   } = useTubasa();
+  const { viaje, cancelar } = useViajeActivo();
 
   // La ubicación se actualiza automáticamente al entrar en Inicio (silencioso: no
   // pide permiso ni molesta si aún no se ha concedido; para eso está el botón).
@@ -43,6 +47,26 @@ export default function InicioHomeScreen() {
       <Text style={styles.title} accessibilityRole="header">
         Inicio
       </Text>
+
+      {viaje ? (
+        <View style={styles.viajeBanner}>
+          {/* La etiqueta sin el emoji: si no, VoiceOver lee "campana" delante. */}
+          <Text style={styles.viajeText} accessibilityLabel={textoViaje(viaje)}>
+            🔔 {textoViaje(viaje)}
+          </Text>
+          <Pressable
+            style={styles.viajeBoton}
+            onPress={() => {
+              const activo = viaje.estado === 'activo';
+              void cancelar().then(() => activo && anunciarImportante('Aviso cancelado'));
+            }}
+            accessibilityRole="button">
+            <Text style={styles.viajeBotonText}>
+              {viaje.estado === 'activo' ? 'Cancelar aviso' : 'Cerrar'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {diaServicio?.etiqueta ? (
         <View
@@ -139,6 +163,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   diaText: { color: theme.textStrong, fontSize: 16, fontWeight: '700' },
+  viajeBanner: {
+    backgroundColor: theme.card,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: theme.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    gap: 10,
+  },
+  viajeText: { color: theme.textStrong, fontSize: 16, fontWeight: '600' },
+  viajeBoton: {
+    borderRadius: 10,
+    backgroundColor: theme.cardAlt,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  viajeBotonText: { color: theme.textStrong, fontSize: 16, fontWeight: '600' },
   sectionHeader: { color: theme.text, fontSize: 20, fontWeight: '600', marginTop: 6 },
   card: { backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden' },
   note: { color: theme.textMuted, fontSize: 15 },

@@ -10,11 +10,12 @@ import { announceTiempoLinea, parseLineasPaso, prettyLinea } from '../utils/line
  *  - "Activar" (acción por defecto de VoiceOver) → abre la parada (via onPress).
  *  - Una acción por cada línea → consulta y anuncia su tiempo en vivo.
  *  - Una acción para añadir/quitar de favoritos.
+ *  - En el recorrido de una línea, una para avisar al bajar en esa parada.
  *
  * Importante: en iOS, VoiceOver anuncia el `name` de la acción, no el `label`.
  * Por eso el texto legible se pone en el propio `name` y despachamos por ese texto.
  */
-export function useParadaActions(parada: Parada, onOpen: () => void) {
+export function useParadaActions(parada: Parada, onOpen: () => void, onAvisarBajada?: () => void) {
   const { isFavorite, addFavorite, removeFavorite } = useTubasa();
   const fav = isFavorite(parada.stopCode);
   const lineas = useMemo(() => parseLineasPaso(parada.lineasPaso), [parada.lineasPaso]);
@@ -39,8 +40,14 @@ export function useParadaActions(parada: Parada, onOpen: () => void) {
       }
     });
 
+    if (onAvisarBajada) {
+      const avisarName = 'Avisarme al bajar aquí';
+      actions.push({ name: avisarName, label: avisarName });
+      map.set(avisarName, onAvisarBajada);
+    }
+
     return { accessibilityActions: actions, handlers: map };
-  }, [lineas, fav, parada, addFavorite, removeFavorite]);
+  }, [lineas, fav, parada, addFavorite, removeFavorite, onAvisarBajada]);
 
   const onAccessibilityAction = useCallback(
     (event: AccessibilityActionEvent) => {

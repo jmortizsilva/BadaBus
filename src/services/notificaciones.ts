@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { AccessibilityInfo } from 'react-native';
+import { anunciarImportante } from '../utils/anuncios';
 
 /**
  * Notificaciones locales: las lanza el propio teléfono. Cada aviso va además por
@@ -34,7 +34,7 @@ export async function asegurarPermisoNotificaciones(): Promise<boolean> {
 
 /** Lanza una notificación inmediata y la anuncia por VoiceOver. */
 export async function avisar(titulo: string, cuerpo: string): Promise<void> {
-  AccessibilityInfo.announceForAccessibility(`${titulo}. ${cuerpo}`);
+  anunciarImportante(`${titulo}. ${cuerpo}`);
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
