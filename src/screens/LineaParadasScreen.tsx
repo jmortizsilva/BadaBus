@@ -7,6 +7,7 @@ import { LineasStackParamList } from '../navigation/types';
 import { getParadasLinea } from '../services/tubasa';
 import { theme } from '../theme';
 import { Parada } from '../types';
+import { etiquetaParadaRecorrido } from '../utils/etiquetas';
 
 type Nav = NativeStackNavigationProp<LineasStackParamList, 'LineaParadas'>;
 
@@ -158,9 +159,10 @@ function LineaParadaRow({
       onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${resaltar ? 'Tu parada. ' : ''}${parada.stopName}.${
-        parada.enlaces ? ` Enlaces: ${parada.enlaces}.` : ''
-      }${fav ? ' En favoritos.' : ''}`}
+      accessibilityLabel={etiquetaParadaRecorrido(parada, {
+        tuParada: Boolean(resaltar),
+        favorita: fav,
+      })}
       accessibilityHint="Toca dos veces para abrir. En el rotor de acciones tienes el tiempo de cada línea."
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}>
