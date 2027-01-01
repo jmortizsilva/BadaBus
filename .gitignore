@@ -42,3 +42,6 @@ yarn-error.*
 
 # Config local de Claude Code
 .claude/settings.local.json
+
+# Compilación local (publicar.sh)
+/.build-*

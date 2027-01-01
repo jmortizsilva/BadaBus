@@ -72,6 +72,31 @@ npx expo-doctor          # salud del proyecto
 npm ci --include=dev     # lo mismo que ejecuta EAS
 ```
 
+### Publicar en TestFlight desde el Mac
+
+```
+./publicar.sh             # comprueba, compila, firma y sube la compilación siguiente
+./publicar.sh --solo-ipa  # se queda en el .ipa, sin subir
+```
+
+No usa EAS. Necesita Xcode, el llavero de firma y `~/.appstoreconnect/clave-api.json` con
+`clave`, `emisor` y `equipo`. Tres cosas que no se ven a simple vista:
+
+- **Escenas.** Compilada con Xcode 27, una app sin escenas se cierra al abrirla en iOS 27. Las
+  conecta `plugins/ciclo-de-vida-por-escenas.js`, que para la compilación si Expo cambia su
+  plantilla.
+- **Canal.** Fuera de EAS nadie pone el canal de las actualizaciones por aire: va en `app.json`,
+  en `updates.requestHeaders`.
+- **Avisos urgentes.** La API de App Store Connect no sabe activar ese permiso. Lo activó Xcode
+  al archivar, con firma automática y `-allowProvisioningUpdates`.
+- **Permiso de movimiento.** La app no lo usa, pero `expo-location` lleva ese código y Apple
+  rechaza la compilación si falta el texto (ITMS-90683).
+
+Que la subida acabe bien no quiere decir que Apple la acepte: el rechazo llega después, por correo.
+
+No lanzar dos compilaciones a la vez: `expo-modules-jsi` compila dentro de `node_modules` y se
+pisan.
+
 ### Actualizaciones por aire (EAS Update)
 
 `runtimeVersion` es **fija** (en `app.json`), no por huella: desde Windows la huella local

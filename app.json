@@ -5,7 +5,10 @@
     "version": "1.1.0",
     "runtimeVersion": "1.1.0",
     "updates": {
-      "url": "https://u.expo.dev/bfbb8cd5-c7c3-4090-a85f-80d2e431d4d0"
+      "url": "https://u.expo.dev/bfbb8cd5-c7c3-4090-a85f-80d2e431d4d0",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -60,7 +63,7 @@
           "locationAlwaysAndWhenInUsePermission": "BadaBus usa tu ubicación en segundo plano solo mientras tienes un aviso de bajada activado, para avisarte de tu parada aunque la pantalla esté bloqueada.",
           "locationAlwaysPermission": "BadaBus usa tu ubicación en segundo plano solo mientras tienes un aviso de bajada activado, para avisarte de tu parada aunque la pantalla esté bloqueada.",
           "isIosBackgroundLocationEnabled": true,
-          "motionUsagePermission": false
+          "motionUsagePermission": "BadaBus no pide ni usa los datos de movimiento de tu iPhone."
         }
       ],
       "expo-notifications"
