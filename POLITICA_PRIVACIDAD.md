@@ -1,6 +1,6 @@
 # Política de privacidad de BadaBus
 
-_Última actualización: 12 de julio de 2026_
+_Última actualización: 1 de enero de 2027_
 
 BadaBus es una aplicación para consultar los autobuses urbanos de Badajoz (líneas, paradas
 y tiempos de paso). Esta política explica qué datos usa la app y cómo los trata. En resumen:
@@ -13,6 +13,13 @@ envía datos personales a ningún servidor.**
   **únicamente dentro del propio teléfono** para calcular qué paradas tienes más cerca.
   Esas coordenadas **no se envían a ningún servidor** ni se comparten con nadie. Puedes
   usar la app sin conceder el permiso de ubicación, buscando paradas por su nombre o número.
+- **Ubicación en segundo plano.** Solo se usa si activas un aviso de bajada, para avisarte de
+  tu parada aunque la pantalla esté bloqueada. El seguimiento termina al llegar, al cancelar
+  el aviso o, si no, pasado un tiempo. La ubicación tampoco sale del teléfono. La app guarda
+  solo en tu dispositivo los datos del último viaje (línea, parada de bajada y por dónde
+  vas), no tus coordenadas.
+- **Notificaciones.** Los avisos de bajada los genera el propio teléfono, sin pasar por
+  ningún servidor.
 - **Preferencias guardadas.** Tus paradas favoritas y el radio de búsqueda se guardan
   **solo en tu dispositivo** (almacenamiento local de la app), junto con una copia en caché
   de las líneas y paradas. No se suben a ningún sitio y se borran si desinstalas la app.
